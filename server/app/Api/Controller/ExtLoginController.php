@@ -240,35 +240,47 @@ class ExtLoginController extends BaseController
             }
 
             if ($isGitlab) {
-                $userInfoUrl = $urlUserInfo;
-                $curlHeaders = [
-                    "Authorization: Bearer {$accessTokenString}",
-                    "user-agent: showdoc",
-                    "accept:application/json"
-                ];
+                // GitLab 不允许同时通过 URL 参数和 Header 传递 token，只走 Header
+                $attemptUrls = [$urlUserInfo];
             } else {
-                $userInfoUrl = $urlUserInfo . "?access_token=" . $accessTokenString;
-                $curlHeaders = [
-                    "Authorization: bearer {$accessTokenString}",
-                    "user-agent: showdoc",
-                    "accept:application/json"
+                // 标准做法是 Authorization: Bearer 头（RFC 6750）。
+                // 部分严格按规范实现的 IdP 会在 URL 带 token 时拒绝请求（如返回 401 invalid_token），
+                // 而少数老旧 IdP 又只认 URL 参数，因此先走 Header，失败后降级用 URL 参数重试。
+                $attemptUrls = [
+                    $urlUserInfo,
+                    $urlUserInfo . "?access_token=" . rawurlencode($accessTokenString),
                 ];
             }
 
             // 获取用户信息
-            $oCurl = curl_init();
-            curl_setopt($oCurl, CURLOPT_URL, $userInfoUrl);
-            curl_setopt($oCurl, CURLOPT_RETURNTRANSFER, 1);
-            curl_setopt($oCurl, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($oCurl, CURLOPT_SSL_VERIFYHOST, false);
-            curl_setopt($oCurl, CURLOPT_HEADER, 0);
-            curl_setopt($oCurl, CURLOPT_HTTPHEADER, $curlHeaders);
-            $res = curl_exec($oCurl);
-            curl_close($oCurl);
+            $attemptResults = [];
+            $resArray = null;
+            foreach ($attemptUrls as $i => $userInfoUrl) {
+                $curlHeaders = [
+                    "user-agent: showdoc",
+                    "accept:application/json"
+                ];
+                if ($i === 0) {
+                    $curlHeaders[] = "Authorization: Bearer {$accessTokenString}";
+                }
+                $oCurl = curl_init();
+                curl_setopt($oCurl, CURLOPT_URL, $userInfoUrl);
+                curl_setopt($oCurl, CURLOPT_RETURNTRANSFER, 1);
+                curl_setopt($oCurl, CURLOPT_SSL_VERIFYPEER, false);
+                curl_setopt($oCurl, CURLOPT_SSL_VERIFYHOST, false);
+                curl_setopt($oCurl, CURLOPT_HEADER, 0);
+                curl_setopt($oCurl, CURLOPT_HTTPHEADER, $curlHeaders);
+                $res = curl_exec($oCurl);
+                curl_close($oCurl);
+                $attemptResults[] = '第' . ($i + 1) . '次请求（' . ($i === 0 ? 'Bearer头' : 'URL参数') . '）返回：' . $res;
+                $resArray = json_decode($res, true);
+                if ($resArray) {
+                    break;
+                }
+            }
 
-            $resArray = json_decode($res, true);
             if (!$resArray) {
-                return $this->error($response, 10101, '登录成功但无法获取用户信息。返回内容如下：' . $res);
+                return $this->error($response, 10101, '登录成功但无法获取用户信息。' . implode('；', $attemptResults));
             }
 
             $username = $this->getUserNameFromOAuth2($resArray);
