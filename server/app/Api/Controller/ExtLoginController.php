@@ -309,6 +309,11 @@ class ExtLoginController extends BaseController
                     $user = User::findById($newUid);
                 }
             } else {
+                // 禁止管理员通过这种方式登录
+                if ((int) ($user->groupid ?? 0) === 1) {
+                    return $this->error($response, 10101, '为了安全，禁止管理员通过这种方式登录');
+                }
+
                 // 更新用户姓名（如果 OAuth2 返回了 name）
                 if (isset($resArray['name']) && $resArray['name']) {
                     User::updateName((int) $user->uid, $resArray['name']);
