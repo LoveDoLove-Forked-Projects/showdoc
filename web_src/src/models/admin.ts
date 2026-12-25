@@ -378,6 +378,7 @@ export const saveOauth2Config = (params: {
     resource_path: string
     userinfo_path: string
     logout_redirect_uri: string
+    verify_ssl?: boolean
   }
 }) => {
   return request(

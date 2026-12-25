@@ -244,6 +244,16 @@
 
             <div class="form-row">
               <label class="form-label">
+                {{ $t('admin.oauth2_verify_ssl') }}
+                <a-tooltip :title="$t('admin.oauth2_verify_ssl_tips')" placement="top">
+                  <QuestionCircleOutlined class="question-icon" />
+                </a-tooltip>
+              </label>
+              <CommonSwitch v-model="oauth2Form.oauth2_form.verify_ssl" />
+            </div>
+
+            <div class="form-row">
+              <label class="form-label">
                 {{ $t('admin.oauth2_host') }}
                 <a-tooltip :title="$t('admin.oauth2_host_tips')" placement="top">
                   <QuestionCircleOutlined class="question-icon" />
@@ -470,7 +480,8 @@ const oauth2Form = reactive({
     resource_path: '',
     userinfo_path: '',
     logout_redirect_uri: '',
-    scope: ''
+    scope: '',
+    verify_ssl: false
   }
 })
 
@@ -497,6 +508,8 @@ const loadConfig = async () => {
       oauth2Form.oauth2_open = normalizeToBinaryString(oauth2Res.data.oauth2_open)
       if (oauth2Res.data.oauth2_form) {
         Object.assign(oauth2Form.oauth2_form, oauth2Res.data.oauth2_form)
+        // 开关只接受布尔值，历史数据可能是字符串或数字，统一归一
+        oauth2Form.oauth2_form.verify_ssl = [true, 1, '1', 'true'].includes(oauth2Res.data.oauth2_form.verify_ssl)
       }
     }
 

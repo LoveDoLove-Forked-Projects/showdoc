@@ -290,6 +290,8 @@ export default {
   oauth2_scope: 'Scope',
   oauth2_scope_tips: 'OAuth2 请求的权限范围，空格分隔。对接 OIDC 提供方(如 Authelia、Keycloak)时需填写: openid profile email',
   oauth2_scope_placeholder: '例如: openid profile email（留空则不传 scope）',
+  oauth2_verify_ssl: '验证TLS证书',
+  oauth2_verify_ssl_tips: '生产环境建议开启；内网自签证书的IdP保持关闭',
   general_login: '通用接入',
   general_login_desc: '通用接入提供的是一种自动登录showdoc的能力,需要自己根据文档开发集成。',
   general_login_doc_link: '点此查看文档',

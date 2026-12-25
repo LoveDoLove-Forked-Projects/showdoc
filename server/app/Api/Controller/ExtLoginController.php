@@ -200,8 +200,11 @@ class ExtLoginController extends BaseController
             $providerConfig['scopeSeparator'] = ' ';
         }
 
+        // TLS 证书验证：由 oauth2_form.verify_ssl 开启，未开启时保持历史行为一致
+        $verifySsl = in_array($oauth2Form['verify_ssl'] ?? null, [true, 1, '1', 'true'], true);
+
         $provider = new GenericProvider($providerConfig, [
-            'httpClient' => new Client(['verify' => false]),
+            'httpClient' => new Client(['verify' => $verifySsl]),
         ]);
 
         // 如果没有授权码，获取授权 URL
@@ -266,8 +269,8 @@ class ExtLoginController extends BaseController
                 $oCurl = curl_init();
                 curl_setopt($oCurl, CURLOPT_URL, $userInfoUrl);
                 curl_setopt($oCurl, CURLOPT_RETURNTRANSFER, 1);
-                curl_setopt($oCurl, CURLOPT_SSL_VERIFYPEER, false);
-                curl_setopt($oCurl, CURLOPT_SSL_VERIFYHOST, false);
+                curl_setopt($oCurl, CURLOPT_SSL_VERIFYPEER, $verifySsl);
+                curl_setopt($oCurl, CURLOPT_SSL_VERIFYHOST, $verifySsl ? 2 : 0);
                 curl_setopt($oCurl, CURLOPT_HEADER, 0);
                 curl_setopt($oCurl, CURLOPT_HTTPHEADER, $curlHeaders);
                 $res = curl_exec($oCurl);
@@ -333,6 +336,8 @@ class ExtLoginController extends BaseController
             return $response->withStatus(302)->withHeader('Location', $loginUrl);
         } catch (\League\OAuth2\Client\Provider\Exception\IdentityProviderException $e) {
             return $this->error($response, 10101, $e->getMessage());
+        } catch (\GuzzleHttp\Exception\TransferException $e) {
+            return $this->error($response, 10101, '无法连接OAuth服务器');
         }
     }
 

@@ -290,6 +290,8 @@ export default {
   oauth2_scope: 'Scope',
   oauth2_scope_tips: 'OAuth2 permission scopes, separated by space. For OIDC providers (e.g. Authelia, Keycloak), set: openid profile email',
   oauth2_scope_placeholder: 'e.g. openid profile email (leave empty to send no scope)',
+  oauth2_verify_ssl: 'Verify TLS Certificate',
+  oauth2_verify_ssl_tips: 'Recommended for production; keep off for IdPs with internal self-signed certificates',
   general_login: 'General Login',
   general_login_desc: 'General login provides automatic login capability for ShowDoc. Integration needs to be developed according to documentation.',
   general_login_doc_link: 'Click to view documentation',
